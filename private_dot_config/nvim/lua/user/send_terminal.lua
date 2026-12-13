@@ -148,9 +148,7 @@ local remote_state = nil
 local open_remote
 
 local REMOTE_KEY_SEQUENCES = {
-  { "k", "\27[A" },
   { "<Up>", "\27[A" },
-  { "j", "\27[B" },
   { "<Down>", "\27[B" },
   { "l", "\27[C" },
   { "<Right>", "\27[C" },
@@ -174,6 +172,8 @@ local REMOTE_KEY_SEQUENCES = {
 }
 
 local REMOTE_SCROLL_ACTIONS = {
+  { "k", "<C-y>" },          -- 1行上スクロール
+  { "j", "<C-e>" },          -- 1行下スクロール
   { "<C-u>", "<C-u>" },      -- 半画面上スクロール
   { "<C-d>", "<C-d>" },      -- 半画面下スクロール
   { "<C-b>", "<C-b>" },      -- 1画面上スクロール
@@ -273,6 +273,20 @@ local function scroll_remote_target(normal_cmd)
   local keys = vim.api.nvim_replace_termcodes(normal_cmd, true, false, true)
   pcall(vim.api.nvim_win_call, target_win, function()
     vim.cmd.normal({ args = { keys }, bang = true })
+    if normal_cmd == "<C-e>" and vim.fn.line("w$") >= vim.api.nvim_buf_line_count(0) then
+      local view_after = vim.fn.winsaveview()
+      vim.cmd.normal({ args = { "Gzb" }, bang = true })
+      local bottom_view = vim.fn.winsaveview()
+      if
+        view_after.topline < bottom_view.topline
+        or (
+          view_after.topline == bottom_view.topline
+          and (view_after.skipcol or 0) < (bottom_view.skipcol or 0)
+        )
+      then
+        vim.fn.winrestview(view_after)
+      end
+    end
   end)
 end
 
@@ -344,8 +358,8 @@ open_remote = function(target_buf, prev_win)
 
   local lines = {
     string.format(" Target: [%d] %s", target_buf, short_terminal_name(target_buf)),
-    " hjkl/矢印:移動  Enter:決定  Space:選択  1-9:番号",
-    " C-u/d:半画面  C-b/f:全画面  C-y/e:1行  G/gg:最下/上",
+    " 矢印/hl:移動  Enter:決定  Space:選択  1-9:番号",
+    " j/k,C-e/y:1行  C-u/d:半画面  C-b/f:全画面  G/gg:最下/上",
     " Tab/S-Tab:切替  e:Esc  C-c:中断  s:送信先  q/Esc:終了",
   }
 
