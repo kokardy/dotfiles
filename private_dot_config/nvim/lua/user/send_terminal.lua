@@ -277,13 +277,9 @@ local function scroll_remote_target(normal_cmd)
       local view_after = vim.fn.winsaveview()
       vim.cmd.normal({ args = { "Gzb" }, bang = true })
       local bottom_view = vim.fn.winsaveview()
-      if
-        view_after.topline < bottom_view.topline
-        or (
-          view_after.topline == bottom_view.topline
-          and (view_after.skipcol or 0) < (bottom_view.skipcol or 0)
-        )
-      then
+      local same_top = view_after.topline == bottom_view.topline
+      local before_bottom = view_after.topline < bottom_view.topline
+      if before_bottom or (same_top and (view_after.skipcol or 0) < (bottom_view.skipcol or 0)) then
         vim.fn.winrestview(view_after)
       end
     end
